@@ -20,7 +20,6 @@ try {
         await userModel.collection.createIndex({ tgId: 1 }, { unique: true });
         console.log("✅ userName and tgId indexes verified/created");
     } catch (indexErr) {
-        // Log non-fatal index errors and continue
         console.log("ℹ️ Index setup error:", indexErr.message || indexErr);
     }
 } catch (err) {
@@ -34,13 +33,12 @@ try {
  * Sends a welcome message to the user
  */
 bot.start(async (ctx) => {
-    // Use ctx.from for robustness (works for different update types)
     console.log('User Connected:', ctx.from);
-
+    
     const from = ctx.from;
     try {
         const userUpdate = {
-            tgId: from.id,
+            tgId: Number(from.id),
             firstName: from.first_name || "Unknown",
             isBot: from.is_bot,
             languageCode: from.language_code,
@@ -54,12 +52,29 @@ bot.start(async (ctx) => {
         if (from.username) {
             userUpdate.userName = from.username;
         }
-        
-        await userModel.findOneAndUpdate(
-            { tgId: from.id },
-            { $set: userUpdate },
-            { upsert: true, new: true }
-        );
+
+        try {
+            // Try to set userName if provided. If there's a duplicate (someone else has that username),
+            // fallback to updating only by tgId without changing userName to avoid E11000 errors.
+            await userModel.findOneAndUpdate(
+                { tgId: Number(from.id) },
+                { $set: userUpdate },
+                { upsert: true, new: true }
+            );
+        } catch (updateErr) {
+            // If it's a duplicate key on userName, retry without userName set.
+            if (updateErr && updateErr.code === 11000 && updateErr.keyPattern && updateErr.keyPattern.userName) {
+                console.log('⚠️ Duplicate userName detected; retrying update without userName');
+                delete userUpdate.userName;
+                await userModel.findOneAndUpdate(
+                    { tgId: Number(from.id) },
+                    { $set: userUpdate },
+                    { upsert: true, new: true }
+                );
+            } else {
+                throw updateErr; // rethrow for outer catch to handle
+            }
+        }
         
         await ctx.reply(`Hey ${from.first_name}! 🌟 Welcome! I'm here to help you craft engaging social media posts 🚀. Just log your daily events, and I'll do the rest! ✨`);
     } catch (error) {
@@ -74,7 +89,7 @@ bot.start(async (ctx) => {
  * Supports LinkedIn, Facebook, and Twitter post formats
  */
 bot.command('generate', async (ctx) => {
-    const userId = ctx.from?.id;
+    const userId = Number(ctx.from?.id);
     const firstName = ctx.from?.first_name || 'there';
     
     // Send waiting message and get its ID
@@ -86,7 +101,7 @@ bot.command('generate', async (ctx) => {
     
     try {
         const events = await eventModel.find({
-            tgId: userId,
+            tgId: Number(userId),
             createdAt: { $gte: today }
         });
         
@@ -131,7 +146,7 @@ bot.on(message('text'), async (ctx) => {
     const from = ctx.from;
     
     try {
-    await eventModel.create({ text, tgId: from.id });
+        await eventModel.create({ text, tgId: Number(from.id) });
         await ctx.reply("✅ Event logged! To generate posts, type: /generate");
     } catch (err) {
         console.error("❌ Error logging event:", err);
