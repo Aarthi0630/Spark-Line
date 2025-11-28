@@ -1,0 +1,28 @@
+{
+  "name": "spark-line",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon --env-file=.env server.js",
+    "start:ui": "npx http-server tests/ui -p 3000",
+    "test:ui": "node tests/ui/run-selenium-test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "description": "",
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "nodemon": "^3.1.9",
+    "selenium-webdriver": "^4.35.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0",
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.12.1",
+    "node": "^23.9.0",
+    "openai": "^4.86.2",
+    "telegraf": "^4.16.3"
+  }
+}
