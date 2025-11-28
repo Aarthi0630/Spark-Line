@@ -191,5 +191,3 @@ Deployment suggestions:
 - The project uses ISC by default (see `package.json`).
 
 ---
-
-If you want, I can extend the README with a clear `Dockerfile`, `docker-compose.yml`, additional `npm` scripts (lint/test) and an `.env.example` file. Tell me which items you’d prefer added and I’ll implement them next.
